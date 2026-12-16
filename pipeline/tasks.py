@@ -25,7 +25,11 @@ try:
     from celery import shared_task
 
     @shared_task
-    def process_batch(records: list[dict]) -> dict:
-        return summarize(records)
+    def process_batch(records: list[dict], job_id=None) -> dict:
+        result = summarize(records)
+        if job_id:
+            from .models import ProcessingJob
+            ProcessingJob.objects.filter(id=job_id).update(status='completed', total_records=result['total_records'], total_amount=result['total_amount'], summary=result)
+        return result
 except Exception:
     process_batch = summarize
